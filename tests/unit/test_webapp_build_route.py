@@ -82,28 +82,24 @@ class TestWebBuildRoute(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         execute.assert_not_called()
 
-    def test_analysis_displays_plan_and_approval_fields(self):
+    def test_project_page_displays_plan_and_approval_fields(self):
         with patch.object(
             webapp, "plan_project", return_value=self.valid_plan
         ):
-            response = self.client.post(
-                "/projects/analyze",
-                data={
-                    "csrf_token": "test-token",
-                    "project": "test-project",
-                },
-            )
+            response = self.client.get("/projects/test-project")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"ready_for_review", response.data)
+        self.assertIn("Bereit zur Prüfung".encode(), response.data)
         self.assertIn(b'name="fingerprint"', response.data)
         self.assertIn(b'name="approval_token"', response.data)
-        self.assertIn(b"Build jetzt ausf\xc3\xbchren", response.data)
+        self.assertIn(b"Build freigeben und starten", response.data)
 
-    def test_analysis_displays_traceability_warnings_and_details(self):
+    def test_project_page_displays_traceability_details(self):
         plan = {
             **self.valid_plan,
-            "warnings": ["Requirement REQ-001 has no resolvable hardware test."],
+            "warnings": [
+                "Requirement REQ-001 has no resolvable hardware test."
+            ],
             "checks": {
                 "requirements": {"requirements": []},
                 "traceability": {
@@ -126,21 +122,14 @@ class TestWebBuildRoute(unittest.TestCase):
         }
 
         with patch.object(webapp, "plan_project", return_value=plan):
-            response = self.client.post(
-                "/projects/analyze",
-                data={
-                    "csrf_token": "test-token",
-                    "project": "test-project",
-                },
-            )
+            response = self.client.get("/projects/test-project")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Traceability", response.data)
-        self.assertIn(b"Nicht abgedeckte Anforderungen", response.data)
+        self.assertIn(b"traceability", response.data)
+        self.assertIn(b"uncovered_requirements", response.data)
         self.assertIn(b"REQ-001", response.data)
         self.assertIn(b"HW-MISSING-001", response.data)
         self.assertIn(b"has no resolvable hardware test", response.data)
-        self.assertIn(b"Build jetzt ausf", response.data)
 
     def test_changed_project_rejects_stale_approval(self):
         fingerprint = webapp.project_fingerprint(self.project)
@@ -247,7 +236,8 @@ class TestWebBuildRoute(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         thread.assert_called_once()
         thread.return_value.start.assert_called_once()
-        self.assertIn(b"Build-Ergebnis", response.data)
+        self.assertIn(b'id="build-status"', response.data)
+        self.assertIn(b"running", response.data)
 
 
     def test_build_logs_returns_events_and_status(self):

@@ -1,7 +1,8 @@
 from flask import Blueprint, jsonify, request
 
 from settings.llm_config import LLMConfigError, LLMConfigStore
-from llm.provider_client import GeminiClient, LLMProviderError
+from llm.provider_manager import LLMProviderManager
+from llm.provider_client import LLMProviderError
 
 llm_bp = Blueprint("llm_settings", __name__)
 
@@ -57,6 +58,7 @@ def set_active_provider():
     except LLMConfigError as exc:
         return jsonify({"error": str(exc)}), 400
 
+
 @llm_bp.post("/test")
 def test_provider():
     """Send a test prompt to the active LLM provider."""
@@ -72,14 +74,8 @@ def test_provider():
 
     try:
         store = get_llm_store()
-        config = store.get_config()
-
-        if config.get("active_provider") != "google":
-            return jsonify({
-                "error": "Google Gemini is not the active provider."
-            }), 400
-
-        response = GeminiClient(config_store=store).generate(prompt)
+        manager = LLMProviderManager(config_store=store)
+        response = manager.generate(prompt)
 
         return jsonify({"response": response})
 

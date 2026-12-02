@@ -234,6 +234,54 @@ class LLMConfigStore:
         self._save(data)
         return self.get_config()
 
+    def get_provider_runtime_config(self, provider_id):
+        """Return the complete internal configuration for a provider."""
+        if provider_id not in PROVIDER_IDS:
+            raise LLMConfigError("Unknown provider.")
+
+        self.initialize()
+        data = self._load()
+        provider = data["providers"].get(provider_id)
+
+        if not self._is_configured(provider_id, provider):
+            raise LLMConfigError(
+                "The selected provider is not configured."
+            )
+
+        encrypted_key = provider.get("encrypted_api_key")
+        api_key = None
+
+        if encrypted_key:
+            try:
+                api_key = self._get_fernet().decrypt(
+                    encrypted_key.encode("ascii")
+                ).decode("utf-8")
+            except (InvalidToken, ValueError, UnicodeError) as exc:
+                raise LLMConfigError(
+                    "The stored API key cannot be decrypted."
+                ) from exc
+
+        runtime_config = {
+            "provider_id": provider_id,
+            "model": provider.get("model"),
+            "api_key": api_key,
+            "base_url": provider.get("base_url"),
+            "organization_id": provider.get("organization_id"),
+            "api_format": provider.get("api_format"),
+        }
+
+        generation = self._default_config()["generation"]
+        stored_generation = data.get("generation", {})
+
+        if isinstance(stored_generation, dict):
+            for key in generation:
+                if key in stored_generation:
+                    generation[key] = stored_generation[key]
+
+        runtime_config["generation"] = generation
+
+        return runtime_config
+
     def get_api_key(self, provider_id):
         data = self._load()
         provider = data["providers"].get(provider_id, {})

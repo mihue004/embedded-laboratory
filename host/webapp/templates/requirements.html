@@ -1,0 +1,190 @@
+
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<title>Requirements – Embedded Lab</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/requirements.css') }}">
+<script src="{{ url_for('static', filename='js/requirements.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/requirements_analysis.js') }}" defer></script>
+</head>
+<body data-project-id="{{ project_id }}">
+<header class="main-header">
+  <div>
+    <h1>Requirements Management</h1>
+    <p>Projekt: {{ project_id }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('index') }}"
+       class="settings-link"
+       aria-label="Projektübersicht"
+       title="Projektübersicht">
+      <span aria-hidden="true">⌂</span>
+    </a>
+    <a href="{{ url_for('project_detail', project_id=project_id) }}"
+      class="settings-link"
+      aria-label="Zur Projektansicht"
+      title="Zur Projektansicht">
+      <span aria-hidden="true">←</span>
+    </a>
+    <a href="{{ url_for('settings.settings_page') }}"
+       class="settings-link"
+       aria-label="Settings"
+       title="Settings">
+      <span aria-hidden="true">⚙</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>KI-Analyse</h2>
+    <button id="requirements-ai-analyze" type="button">
+      Anforderungen mit KI analysieren
+    </button>
+    <div id="requirements-ai-result" aria-live="polite"></div>
+  </section>
+  <section class="panel">
+    <div class="requirement-search">
+      <input
+        id="requirement-search"
+        type="search"
+        placeholder="Anforderungen nach Titel durchsuchen …"
+        aria-label="Anforderungen nach Titel durchsuchen"
+      >
+
+      <button
+        id="advanced-search-toggle"
+        type="button"
+        class="secondary"
+        aria-expanded="false"
+        aria-controls="advanced-search"
+      >
+        Erweiterte Suche
+      </button>
+
+      <button id="search-button" type="button">
+        Suchen
+      </button>
+
+      <p id="search-results-count" aria-live="polite"></p>
+
+      <div id="advanced-search" hidden>
+        <input id="search-id" type="search" placeholder="Anforderungs-ID">
+        <input id="search-description" type="search" placeholder="Beschreibung">
+        <input id="search-rationale" type="search" placeholder="Begründung">
+        <input id="search-criteria" type="search" placeholder="Akzeptanzkriterien">
+
+        <select id="search-priority">
+          <option value="">Alle Prioritäten</option>
+          <option value="critical">Kritisch</option>
+          <option value="high">Hoch</option>
+          <option value="medium">Mittel</option>
+          <option value="low">Niedrig</option>
+        </select>
+
+        <select id="search-status">
+          <option value="">Alle Status</option>
+          <option value="active">Aktiv</option>
+          <option value="inactive">Inaktiv</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="search-results-panel" hidden>
+      <h3>Suchergebnisse</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Titel</th>
+              <th>Priorität</th>
+              <th>Status</th>
+              <th>Aktionen</th>
+            </tr>
+          </thead>
+          <tbody id="search-results-list"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <p id="status-message" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2 id="form-heading">Neue Anforderung</h2>
+    <form id="requirement-form">
+      <label for="title">Titel</label>
+      <input id="title" name="title" required maxlength="200">
+
+      <label for="description">Aufgabenbeschreibung</label>
+      <textarea id="description" name="description" required></textarea>
+
+      <label for="rationale">Begründung und erwarteter Nutzen</label>
+      <textarea id="rationale" name="rationale" required></textarea>
+
+      <label for="acceptance-criteria">Akzeptanzkriterien / Prüfkriterien</label>
+      <textarea id="acceptance-criteria" name="acceptance_criteria"
+                required placeholder="Woran lässt sich eindeutig erkennen, dass die Anforderung erfüllt ist?"></textarea>
+
+      <label for="priority">Priorität</label>
+      <select id="priority" name="priority" required>
+        <option value="critical">Kritisch</option>
+        <option value="high">Hoch</option>
+        <option value="medium" selected>Mittel</option>
+        <option value="low">Niedrig</option>
+      </select>
+
+      <label for="verification-method">Verifikationsmethode</label>
+      <select id="verification-method" name="verification_method" required>
+        <option value="test">Test</option>
+        <option value="inspection">Inspektion</option>
+        <option value="analysis">Analyse</option>
+        <option value="demonstration">Demonstration</option>
+      </select>
+
+      <label for="verification-reference">Testreferenz (optional)</label>
+      <input id="verification-reference" name="verification_reference"
+             placeholder="z. B. HW-SERIAL-001">
+
+      <div class="actions">
+        <button id="save-button" type="submit">Anforderung erstellen</button>
+        <button id="cancel-edit" type="button" hidden>Bearbeitung abbrechen</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Anforderungen</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Titel</th><th>Priorität</th>
+            <th>Status</th><th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody id="requirements-list">
+          <tr><td colspan="5">Anforderungen werden geladen …</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="requirement-details" hidden>
+    <h2>Anforderungsdetails</h2>
+    <div id="details-content"></div>
+  </section>
+
+  <section class="panel" id="history-panel" hidden>
+    <h2>Änderungshistorie</h2>
+    <div id="history-content"></div>
+  </section>
+</main>
+</body>
+</html>

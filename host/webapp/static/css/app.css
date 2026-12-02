@@ -182,3 +182,67 @@ small {
   color: #71e864;
   border-color: #71e864;
 }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.section-header h2 {
+  margin: 0;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 10px 14px;
+  background: #56b04c;
+  color: #101610;
+  border-radius: 5px;
+  text-decoration: none;
+  font-weight: 650;
+}
+
+.button-link:hover {
+  background: #71e864;
+}
+
+.project-link {
+  display: block;
+  margin: -10px -8px;
+  padding: 10px 8px;
+  color: #e8eee7;
+  text-decoration: none;
+}
+
+.project-link small {
+  display: block;
+  margin-top: 4px;
+}
+
+.project-link:hover {
+  color: #71e864;
+  text-decoration: underline;
+}
+
+.project-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.project-row:hover {
+  background: #263526;
+}
+
+.project-row:focus-visible {
+  outline: 2px solid #71e864;
+  outline-offset: -2px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

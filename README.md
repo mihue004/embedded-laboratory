@@ -30,7 +30,10 @@ The current implementation includes:
 - Creation of projects from reusable templates
 - Import of existing Git repositories
 - Project configuration and contract validation
-- Requirement inspection and test traceability checks
+- Structured requirements management with persistent SQLite storage
+- Requirements creation, editing, filtering, and status management
+- Requirement validation and traceability checks
+- AI-assisted requirements analysis with structured findings and proposed improvements
 - Test case validation
 - Build execution through the web interface
 - Build status and command output reporting
@@ -231,7 +234,7 @@ The test configuration is defined in `pytest.ini`.
 
 The platform is under active development. The following capabilities are planned or require further implementation:
 
-- **AI-assisted development workflow:** Automated project analysis, requirement evaluation, code generation, and controlled code modification are still under development.
+- **Extended AI-assisted development workflow:** Requirements analysis is implemented. Automated project-wide analysis, code generation, and controlled code modification are still under development.
 - **Automated development workflow:** Iterative requirement evaluation, implementation, build execution, and hardware testing.
 - **Hardware selection:** Selecting available Pico devices through the web interface instead of relying on hardcoded device identifiers.
 - **Extended hardware abstraction:** Support for additional microcontrollers, measurement devices, and debugging interfaces.

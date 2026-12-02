@@ -15,6 +15,7 @@ from pathlib import Path
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "core"))
 PROJECTS_ROOT = Path(
     os.environ.get("EMBEDDED_PROJECTS_ROOT", "~/embedded-projects")
@@ -28,11 +29,22 @@ from orchestrator import plan_project
 from build_executor import execute_build
 
 app = Flask(__name__)
+app.config["PROJECTS_ROOT"] = PROJECTS_ROOT
 from settings.routes import settings_bp
 from settings.llm_routes import llm_bp
+from analysis.requirements_analysis_routes import requirements_analysis_bp
+from host.webapp.requirements.requirements_routes import requirements_bp
 
 app.register_blueprint(settings_bp, url_prefix="/settings")
 app.register_blueprint(llm_bp, url_prefix="/settings/llm")
+app.register_blueprint(
+    requirements_analysis_bp,
+    url_prefix="/projects",
+)
+app.register_blueprint(
+    requirements_bp,
+    url_prefix="/requirements",
+)
 app.secret_key = os.environ.get("EMBEDDED_LAB_SESSION_SECRET") or secrets.token_hex(32)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
@@ -263,6 +275,66 @@ def index():
     )
 
 
+@app.get("/projects/new")
+def new_project():
+    return render_template("new_project.html")
+
+
+
+@app.get("/projects/<project_id>")
+def project_detail(project_id):
+    if not valid_project_id(project_id):
+        abort(404)
+
+    project_path = PROJECTS_ROOT / project_id
+
+    if not project_path.is_dir() or project_path.is_symlink():
+        abort(404)
+
+    project = inspect_project(project_path)
+    project["id"] = project_id
+
+    try:
+        import yaml
+        config_path = project_path / "project.yaml"
+
+        if config_path.is_file():
+            config = yaml.safe_load(
+                config_path.read_text(encoding="utf-8")
+            ) or {}
+            metadata = config.get("project", {}) or {}
+            project["name"] = metadata.get("name") or project_id
+            project["description"] = metadata.get("description", "")
+    except (OSError, yaml.YAMLError, AttributeError):
+        pass
+
+    project["plan"] = plan_project(project_path)
+    project["fingerprint"] = None
+    project["approval_token"] = None
+    project["build_result"] = None
+
+    if (
+        not project["errors"]
+        and project["plan"].get("status") == "ready_for_review"
+        and not project["plan"].get("errors")
+    ):
+        try:
+            fingerprint = project_fingerprint(project_path)
+            project["fingerprint"] = fingerprint
+            project["approval_token"] = build_approval_token(
+                project_id, fingerprint
+            )
+        except (OSError, ValueError) as exc:
+            project["errors"].append(
+                f"Projekt-Fingerprint konnte nicht erstellt werden: {exc}"
+            )
+
+    return render_template(
+        "project_detail.html",
+        project=project,
+    )
+
+
 @app.post("/projects/create")
 def create():
     project_id = request.form.get("project_id", "").strip()
@@ -271,7 +343,7 @@ def create():
 
     if not valid_project_id(project_id):
         flash("Ungültige Projekt-ID.", "error")
-        return redirect(url_for("index"))
+        return redirect(url_for("new_project"))
 
     destination = PROJECTS_ROOT / project_id
     try:
@@ -297,7 +369,7 @@ def create():
     except Exception as exc:
         flash(f"Projekt konnte nicht erstellt werden: {exc}", "error")
 
-    return redirect(url_for("index"))
+    return redirect(url_for("new_project"))
 
 
 @app.post("/projects/import")
@@ -308,14 +380,14 @@ def import_project():
 
     if not valid_project_id(project_id):
         flash("Ungültige Projekt-ID.", "error")
-        return redirect(url_for("index"))
+        return redirect(url_for("new_project"))
 
     if mode not in ("local", "git"):
         abort(400)
 
     if mode == "git" and not source.startswith(("https://", "http://", "ssh://", "git@")):
         flash("Bitte eine HTTPS-, SSH- oder Git-URL angeben.", "error")
-        return redirect(url_for("index"))
+        return redirect(url_for("new_project"))
 
     destination = PROJECTS_ROOT / project_id
 
@@ -334,7 +406,7 @@ def import_project():
     except Exception as exc:
         flash(f"Import fehlgeschlagen: {exc}", "error")
 
-    return redirect(url_for("index"))
+    return redirect(url_for("new_project"))
 
 
 
@@ -420,6 +492,21 @@ def build_project():
         abort(400, "Der Build wurde nicht ausdrücklich freigegeben.")
 
     result = inspect_project(path)
+    result["id"] = project_name
+
+    try:
+        import yaml
+        config_path = path / "project.yaml"
+        if config_path.is_file():
+            config = yaml.safe_load(
+                config_path.read_text(encoding="utf-8")
+            ) or {}
+            metadata = config.get("project", {}) or {}
+            result["name"] = metadata.get("name") or project_name
+            result["description"] = metadata.get("description", "")
+    except (OSError, yaml.YAMLError, AttributeError):
+        pass
+
     plan = plan_project(path)
     result["plan"] = plan
     result["build_result"] = None
@@ -501,12 +588,12 @@ def build_project():
             "report_path": None,
         }
 
+    result["fingerprint"] = submitted_fingerprint
+    result["approval_token"] = submitted_token
+
     return render_template(
-        "index.html",
-        projects=list_projects(),
-        project_names=[p["name"] for p in list_projects()],
-        projects_root=PROJECTS_ROOT,
-        analysis=result,
+        "project_detail.html",
+        project=result,
     )
 
 

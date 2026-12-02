@@ -1,0 +1,176 @@
+
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ project.name }} – Embedded Lab</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script src="{{ url_for('static', filename='js/project_detail.js') }}" defer></script>
+</head>
+<body>
+<header class="main-header">
+  <div>
+    <h1>{{ project.name }}</h1>
+    <p>{{ project.description or "Keine Projektbeschreibung vorhanden." }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('index') }}"
+       class="settings-link"
+       aria-label="Projektübersicht"
+       title="Projektübersicht">
+      <span aria-hidden="true">⌂</span>
+    </a>
+    <a href="{{ url_for('settings.settings_page') }}"
+       class="settings-link"
+       aria-label="Settings"
+       title="Settings">
+      <span aria-hidden="true">⚙</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <div class="section-header">
+    <h2>Projektübersicht</h2>
+    <a class="button-link"
+       href="{{ url_for('requirements.requirements_page', project_id=project.id) }}">
+      Requirements verwalten
+    </a>
+  </div>
+
+  <section class="panel">
+    <h2>Projektinformationen</h2>
+    <p><strong>Projekt-ID:</strong> {{ project.id }}</p>
+    <p><strong>Projektvertrag:</strong>
+      {{ "Vorhanden" if project.has_contract else "Fehlt" }}
+    </p>
+    <p><strong>Requirements-Datei:</strong>
+      {{ project.requirements or "Nicht angegeben" }}
+    </p>
+    <p><strong>Gefundene Testdateien:</strong> {{ project.tests|length }}</p>
+  </section>
+
+  <section class="panel">
+    <h2>Projektanalyse</h2>
+
+    <p><strong>Gesamtstatus:</strong>
+      {% if project.plan.status == "ready_for_review" %}
+        Bereit zur Prüfung
+      {% elif project.plan.status == "warnings" %}
+        Warnungen vorhanden
+      {% else %}
+        Fehler vorhanden
+      {% endif %}
+    </p>
+
+    <p><strong>Analysemodus:</strong> Statische Prüfung – keine Ausführung</p>
+    <p><strong>Erstellt:</strong> {{ project.plan.created_at }}</p>
+
+    {% if project.errors or project.plan.errors %}
+    <h3>Fehler</h3>
+    <ul>
+      {% for error in project.errors + project.plan.errors %}
+      <li>{{ error }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if project.plan.warnings %}
+    <h3>Warnungen</h3>
+    <ul>
+      {% for warning in project.plan.warnings %}
+      <li>{{ warning }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Prüfergebnisse</h2>
+
+    {% for name, check in project.plan.checks.items() %}
+    <details>
+      <summary>{{ name }}</summary>
+      <pre>{{ check | tojson(indent=2) }}</pre>
+    </details>
+    {% else %}
+    <p>Keine Prüfergebnisse vorhanden.</p>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Geplante Arbeitsschritte</h2>
+
+    <ol>
+      {% for step in project.plan.steps %}
+      <li>
+        <strong>{{ step.description }}</strong>
+        <p>Status: {{ step.status }}</p>
+        {% if step.requires_approval or step.requires_explicit_approval %}
+        <small>Erfordert ausdrückliche Freigabe.</small>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>Build</h2>
+
+    <div id="build-status" role="status" aria-live="polite">
+    {% if project.build_result %}
+        {{ project.build_result.status }}
+    {% endif %}
+    </div>
+
+    {% if project.build_result and project.build_result.status == "running" %}
+    <div
+    id="build-logs-config"
+    data-url="{{ url_for('build_logs', job_id=project.build_result.job_id) }}">
+    </div>
+    <div id="live-build-commands"></div>
+    {% endif %}
+
+    {% if project.build_result and project.build_result.errors %}
+    <ul>
+    {% for error in project.build_result.errors %}
+    <li>{{ error }}</li>
+    {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if project.fingerprint and project.approval_token %}
+    <p>Die Projektprüfung ist erfolgreich. Ein Build kann ausdrücklich freigegeben werden.</p>
+
+    <form method="post" action="{{ url_for('build_project') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="project" value="{{ project.id }}">
+      <input type="hidden" name="fingerprint" value="{{ project.fingerprint }}">
+      <input type="hidden" name="approval_token" value="{{ project.approval_token }}">
+      <label>
+        <input type="checkbox" name="confirm_build" value="yes" required>
+        Ich möchte den Build ausdrücklich starten.
+      </label>
+      <button type="submit">Build freigeben und starten</button>
+    </form>
+    {% else %}
+    <p>Build derzeit nicht freigegeben. Zuerst müssen alle Projektprüfungen erfolgreich sein.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Gefundene Testdateien</h2>
+    {% if project.tests %}
+    <ul>
+      {% for test in project.tests %}
+      <li><code>{{ test }}</code></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>Keine Testdateien gefunden.</p>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>

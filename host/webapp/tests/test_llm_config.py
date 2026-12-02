@@ -153,6 +153,51 @@ class TestLLMConfigStore(unittest.TestCase):
         )
         self.assertIsNone(self.store.get_api_key("self-hosted"))
 
+    def test_runtime_config_contains_decrypted_provider_settings(self):
+        self.store.save_provider("openai", {
+            "api_key": "openai-secret",
+            "model": "gpt-test",
+            "base_url": "https://api.example.com/v1",
+            "organization_id": "org-test",
+        })
+
+        config = self.store.get_provider_runtime_config("openai")
+
+        self.assertEqual(config["provider_id"], "openai")
+        self.assertEqual(config["model"], "gpt-test")
+        self.assertEqual(config["api_key"], "openai-secret")
+        self.assertEqual(
+            config["base_url"],
+            "https://api.example.com/v1",
+        )
+        self.assertEqual(config["organization_id"], "org-test")
+        self.assertIsInstance(config["generation"], dict)
+
+    def test_runtime_config_supports_self_hosted_without_api_key(self):
+        self.store.save_provider("self-hosted", {
+            "model": "local-model",
+            "base_url": "http://localhost:11434/v1",
+            "api_format": "openai-compatible",
+        })
+
+        config = self.store.get_provider_runtime_config("self-hosted")
+
+        self.assertEqual(config["provider_id"], "self-hosted")
+        self.assertEqual(config["model"], "local-model")
+        self.assertIsNone(config["api_key"])
+        self.assertEqual(
+            config["base_url"],
+            "http://localhost:11434/v1",
+        )
+        self.assertEqual(config["api_format"], "openai-compatible")
+
+    def test_runtime_config_rejects_unconfigured_provider(self):
+        with self.assertRaises(LLMConfigError):
+            self.store.get_provider_runtime_config("openai")
+
+    def test_runtime_config_rejects_unknown_provider(self):
+        with self.assertRaises(LLMConfigError):
+            self.store.get_provider_runtime_config("unknown")
 
 if __name__ == "__main__":
     unittest.main()

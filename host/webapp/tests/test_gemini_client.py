@@ -1,6 +1,5 @@
 import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
@@ -9,21 +8,23 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "host" / "webapp"))
 sys.path.insert(0, str(ROOT / "core"))
 
-from llm.provider_client import GeminiClient, LLMProviderError
-from settings.llm_config import LLMConfigStore
+from llm.provider_client import LLMProviderError
+from llm.provider_client_google import GoogleGeminiClient
 
 
 class TestGeminiClient(unittest.TestCase):
 
     def setUp(self):
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.store = LLMConfigStore(self.temp_dir.name)
-
-        self.store.save_provider("google", {
-            "api_key": "test-api-key",
+        self.provider_config = {
+            "provider_id": "google",
             "model": "gemini-test-model",
-        })
-        self.store.set_active_provider("google")
+            "api_key": "test-api-key",
+            "generation": {
+                "temperature": 0.7,
+                "max_tokens": 4096,
+                "timeout": 120,
+            },
+        }
 
         self.response = Mock()
         self.response.read.return_value = json.dumps({
@@ -37,13 +38,10 @@ class TestGeminiClient(unittest.TestCase):
         self.response.__exit__ = Mock(return_value=False)
 
         self.urlopen = Mock(return_value=self.response)
-        self.client = GeminiClient(
-            config_store=self.store,
+        self.client = GoogleGeminiClient(
+            provider_config=self.provider_config,
             urlopen_func=self.urlopen,
         )
-
-    def tearDown(self):
-        self.temp_dir.cleanup()
 
     def test_generate_sends_correct_request(self):
         result = self.client.generate("Hello Gemini")
@@ -70,19 +68,6 @@ class TestGeminiClient(unittest.TestCase):
     def test_empty_prompt_is_rejected(self):
         with self.assertRaises(LLMProviderError):
             self.client.generate("")
-
-        self.urlopen.assert_not_called()
-
-    def test_inactive_provider_is_rejected(self):
-        self.store.set_active_provider("google")
-        self.store.save_provider("self-hosted", {
-            "base_url": "http://localhost:11434/v1",
-            "model": "local-model",
-        })
-        self.store.set_active_provider("self-hosted")
-
-        with self.assertRaises(LLMProviderError):
-            self.client.generate("Hello")
 
         self.urlopen.assert_not_called()
 
@@ -119,7 +104,6 @@ class TestGeminiClient(unittest.TestCase):
             "Could not connect",
         ):
             self.client.generate("Hello")
-
 
 
 if __name__ == "__main__":

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neues Projekt – Embedded Lab</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<header class="main-header">
+  <div>
+    <h1>Embedded Lab</h1>
+    <p>Embedded-Entwicklung, Projektanalyse und nachvollziehbare Tests</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('index') }}"
+       class="settings-link"
+       aria-label="Projektübersicht"
+       title="Projektübersicht">
+      <span aria-hidden="true">⌂</span>
+    </a>
+    <a href="{{ url_for('settings.settings_page') }}"
+       class="settings-link"
+       aria-label="Settings"
+       title="Settings">
+      <span aria-hidden="true">⚙</span>
+    </a>
+  </div>
+</header>
+
+<main>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="notice {{ category }}">{{ message }}</div>
+  {% endfor %}
+
+  <h2>Neues Projekt</h2>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Projekt erstellen</h2>
+      <form method="post" action="{{ url_for('create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="project_id">Projekt-ID</label>
+        <input id="project_id" name="project_id" required
+               pattern="[a-z0-9]+(-[a-z0-9]+)*"
+               placeholder="mein-embedded-projekt">
+        <label for="project_name">Projektname</label>
+        <input id="project_name" name="project_name" required
+               placeholder="Mein Embedded-Projekt">
+        <label for="description">Beschreibung</label>
+        <textarea id="description" name="description"
+                  placeholder="Zweck, Funktionen und Anforderungen"></textarea>
+        <button type="submit">Projekt erstellen</button>
+      </form>
+      <small>Verwendet das vorhandene Pico-SDK-Template.</small>
+    </section>
+
+    <section class="panel">
+      <h2>Repository importieren</h2>
+      <form method="post" action="{{ url_for('import_project') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="source">Lokaler Pfad oder Git-URL</label>
+        <input id="source" name="source" required
+               placeholder="/home/pi/mein-repository oder https://...">
+        <label for="project_id_import">Neue Projekt-ID</label>
+        <input id="project_id_import" name="project_id" required
+               pattern="[a-z0-9]+(-[a-z0-9]+)*"
+               placeholder="importiertes-projekt">
+        <label for="import_mode">Quelle</label>
+        <select id="import_mode" name="mode">
+          <option value="local">Lokales Verzeichnis kopieren</option>
+          <option value="git">Git-Repository klonen</option>
+        </select>
+        <button type="submit">Importieren</button>
+      </form>
+      <small>Bestehende Zielverzeichnisse werden nicht überschrieben. Importierter Code wird nicht ausgeführt.</small>
+    </section>
+  </div>
+</main>
+</body>
+</html>

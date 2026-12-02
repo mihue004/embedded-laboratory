@@ -2,9 +2,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from flask import Flask
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT.parent.parent / "core"))
 
 from settings.llm_config import LLMConfigError, LLMConfigStore
 from settings.llm_routes import llm_bp
+from llm.provider_client import LLMProviderError
 
 
 class TestLLMRoutes(unittest.TestCase):
@@ -97,15 +98,15 @@ class TestLLMRoutes(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
 
-    @patch("settings.llm_routes.GeminiClient")
-    def test_gemini_test_success(self, mock_client):
+    @patch("settings.llm_routes.LLMProviderManager")
+    def test_gemini_test_success(self, mock_manager):
         self.store.save_provider("google", {
             "api_key": "test-api-key",
             "model": "test-model",
         })
         self.store.set_active_provider("google")
 
-        mock_client.return_value.generate.return_value = "Test response"
+        mock_manager.return_value.generate.return_value = "Test response"
 
         response = self.client.post(
             "/settings/llm/test",
@@ -114,7 +115,9 @@ class TestLLMRoutes(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["response"], "Test response")
-        mock_client.return_value.generate.assert_called_once_with(
+
+        mock_manager.assert_called_once_with(config_store=self.store)
+        mock_manager.return_value.generate.assert_called_once_with(
             "Hello Gemini"
         )
 
@@ -126,25 +129,24 @@ class TestLLMRoutes(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
 
-    def test_gemini_test_rejects_inactive_provider(self):
+    def test_test_rejects_inactive_provider(self):
         response = self.client.post(
             "/settings/llm/test",
-            json={"prompt": "Hello Gemini"},
+            json={"prompt": "Hello"},
         )
 
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("No LLM provider is active", response.json["error"])
 
-    @patch("settings.llm_routes.GeminiClient")
-    def test_gemini_provider_error_is_handled(self, mock_client):
-        from llm.provider_client import LLMProviderError
-
+    @patch("settings.llm_routes.LLMProviderManager")
+    def test_gemini_provider_error_is_handled(self, mock_manager):
         self.store.save_provider("google", {
             "api_key": "test-api-key",
             "model": "test-model",
         })
         self.store.set_active_provider("google")
 
-        mock_client.return_value.generate.side_effect = (
+        mock_manager.return_value.generate.side_effect = (
             LLMProviderError("Could not connect to Google Gemini.")
         )
 
@@ -185,6 +187,7 @@ class TestLLMRoutes(unittest.TestCase):
 
         self.assertEqual(response.status_code, 500)
         self.assertIn("Configuration unavailable", response.json["error"])
+
 
 if __name__ == "__main__":
     unittest.main()
