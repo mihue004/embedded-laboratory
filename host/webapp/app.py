@@ -34,6 +34,15 @@ from settings.routes import settings_bp
 from settings.llm_routes import llm_bp
 from analysis.requirements_analysis_routes import requirements_analysis_bp
 from host.webapp.requirements.requirements_routes import requirements_bp
+from host.webapp.test_management.test_case_routes import test_cases_bp
+from host.webapp.test_management.test_suite_routes import test_suites_bp
+from host.webapp.test_management.test_suite_generation_routes import (
+    test_suite_generation_bp,
+)
+from host.webapp.test_management.test_case_generation_routes import (
+    test_case_generation_bp,
+)
+from hardware_routes import hardware_bp
 
 app.register_blueprint(settings_bp, url_prefix="/settings")
 app.register_blueprint(llm_bp, url_prefix="/settings/llm")
@@ -45,10 +54,30 @@ app.register_blueprint(
     requirements_bp,
     url_prefix="/requirements",
 )
+app.register_blueprint(
+    test_cases_bp,
+    url_prefix="/test-cases",
+)
+app.register_blueprint(
+    test_suites_bp,
+    url_prefix="/test-suites",
+)
+app.register_blueprint(
+    test_case_generation_bp,
+    url_prefix="/test-case-generation",
+)
+app.register_blueprint(
+    test_suite_generation_bp,
+    url_prefix="/test-suite-generation",
+)
 app.secret_key = os.environ.get("EMBEDDED_LAB_SESSION_SECRET") or secrets.token_hex(32)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Strict",
+)
+app.register_blueprint(
+    hardware_bp,
+    url_prefix="/hardware",
 )
 
 BUILD_JOBS = {}

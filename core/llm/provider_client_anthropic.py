@@ -1,4 +1,4 @@
-from llm.provider_client import BaseLLMClient, LLMProviderError
+from .provider_client import BaseLLMClient, LLMProviderError
 
 
 class AnthropicClient(BaseLLMClient):

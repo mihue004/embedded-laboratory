@@ -1,0 +1,204 @@
+
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<title>Test Suite Management – Embedded Lab</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/test_suites.css') }}">
+<script src="{{ url_for('static', filename='js/test_suites.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/test_suite_generation.js') }}" defer></script>
+</head>
+<body data-project-id="{{ project_id }}">
+<header class="main-header">
+  <div>
+    <h1>Test Suite Management</h1>
+    <p>Projekt: {{ project_id }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('index') }}"
+       class="settings-link"
+       aria-label="Projektübersicht"
+       title="Projektübersicht">
+      <span aria-hidden="true">⌂</span>
+    </a>
+    <a href="{{ url_for('project_detail', project_id=project_id) }}"
+       class="settings-link"
+       aria-label="Zur Projektansicht"
+       title="Zur Projektansicht">
+      <span aria-hidden="true">←</span>
+    </a>
+    <a href="{{ url_for('settings.settings_page') }}"
+       class="settings-link"
+       aria-label="Settings"
+       title="Settings">
+      <span aria-hidden="true">⚙</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="section-header">
+      <h2>Test Suites</h2>
+      <button id="create-test-suite" type="button">
+        Test Suite erstellen
+      </button>
+    </div>
+
+    <div id="status-message" role="status" aria-live="polite"></div>
+
+    <div class="suite-filters">
+      <input
+        id="suite-search"
+        type="search"
+        placeholder="Test Suites durchsuchen …"
+        aria-label="Test Suites durchsuchen"
+      >
+
+      <select id="filter-suite-status" aria-label="Suite-Status">
+        <option value="all">Alle Status</option>
+        <option value="active">Aktiv</option>
+        <option value="inactive">Inaktiv</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Titel</th>
+            <th>Test Cases</th>
+            <th>Status</th>
+            <th>Erstellt durch</th>
+            <th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody id="test-suite-list">
+          <tr>
+            <td colspan="6">Test Suites werden geladen …</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="ai-suite-generation">
+    <div class="section-header">
+      <div>
+        <h2>KI-gestützte Test Suite Erstellung</h2>
+        <p>
+          Bestehende aktive Test Cases analysieren und thematisch
+          zu sinnvollen Test Suites gruppieren.
+        </p>
+      </div>
+      <button id="generate-test-suites" type="button">
+        Test Suites mit KI vorschlagen
+      </button>
+    </div>
+
+    <div id="ai-suite-status" role="status" aria-live="polite"></div>
+
+    <div id="ai-suite-results" hidden>
+      <h3>Vorgeschlagene Test Suites</h3>
+      <p>
+        Wähle die Vorschläge aus, die übernommen werden sollen.
+        Die Test Cases werden dabei nicht verändert.
+      </p>
+
+      <div id="ai-suite-suggestions"></div>
+
+      <div id="ai-suite-unassigned" class="unassigned-tests" hidden>
+        <h3>Nicht zugeordnete Test Cases</h3>
+        <ul id="ai-suite-unassigned-list"></ul>
+      </div>
+
+      <div class="actions">
+        <button id="accept-test-suites" type="button">
+          Ausgewählte Suites übernehmen
+        </button>
+        <button id="discard-test-suggestions"
+                type="button"
+                class="secondary">
+          Vorschläge verwerfen
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="test-suite-editor" hidden>
+    <div class="section-header">
+      <h2 id="editor-title">Test Suite erstellen</h2>
+    </div>
+
+    <form id="test-suite-form">
+      <input id="test-suite-id" type="hidden">
+
+      <label for="test-suite-title">Titel</label>
+      <input
+        id="test-suite-title"
+        type="text"
+        required
+        maxlength="200"
+      >
+
+      <label for="test-suite-description">Beschreibung</label>
+      <textarea id="test-suite-description"></textarea>
+
+      <div class="section-header">
+        <h3>Zugeordnete Test Cases</h3>
+      </div>
+
+      <div class="test-case-assignment">
+        <select
+          id="available-test-cases"
+          aria-label="Test Case auswählen"
+        >
+          <option value="">Test Case auswählen …</option>
+        </select>
+
+        <button
+          id="add-test-case"
+          type="button"
+          class="secondary"
+        >
+          Hinzufügen
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Reihenfolge</th>
+              <th>ID</th>
+              <th>Titel</th>
+              <th>Status</th>
+              <th>Aktionen</th>
+            </tr>
+          </thead>
+          <tbody id="assigned-test-cases">
+            <tr>
+              <td colspan="5">Keine Test Cases zugeordnet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button type="submit">Speichern</button>
+        <button
+          id="cancel-test-suite"
+          type="button"
+          class="secondary"
+        >
+          Abbrechen
+        </button>
+      </div>
+    </form>
+  </section>
+</main>
+</body>
+</html>

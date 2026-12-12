@@ -104,11 +104,16 @@ class TestSettingsRoute(unittest.TestCase):
         ), patch.object(
             settings_routes.device_communication,
             "connect",
+            return_value=True,
         ) as connect, patch.object(
+            settings_routes.device_communication,
+            "is_connected",
+            return_value=True,
+        ), patch.object(
             settings_routes.device_communication,
             "get_version",
             return_value={
-                "firmware_version": "1.0",
+                "firmware_version": "0.1.0",
                 "protocol_version": 1,
                 "config_version": 5,
             },
@@ -132,6 +137,19 @@ class TestSettingsRoute(unittest.TestCase):
         ), patch.object(
             settings_routes.device_communication,
             "connect",
+            return_value=True,
+        ), patch.object(
+            settings_routes.device_communication,
+            "is_connected",
+            return_value=True,
+        ), patch.object(
+            settings_routes.device_communication,
+            "get_version",
+            return_value={
+                "firmware_version": "0.1.0",
+                "protocol_version": 1,
+                "config_version": 5,
+            },
         ), patch.object(
             settings_routes.device_communication,
             "get_config",

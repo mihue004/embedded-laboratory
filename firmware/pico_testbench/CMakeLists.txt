@@ -11,6 +11,7 @@ project(pico_testbench C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(PICO_BOARD pico2 CACHE STRING "Target board")
+set(PICO_FLASH_SIZE_BYTES 4128768)
 
 pico_sdk_init()
 

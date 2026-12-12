@@ -4,9 +4,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
 <title>{{ project.name }} – Embedded Lab</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 <script src="{{ url_for('static', filename='js/project_detail.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/hardware_configuration.js') }}" defer></script>
 </head>
 <body>
 <header class="main-header">
@@ -33,22 +35,44 @@
 <main>
   <div class="section-header">
     <h2>Projektübersicht</h2>
-    <a class="button-link"
-       href="{{ url_for('requirements.requirements_page', project_id=project.id) }}">
-      Requirements verwalten
-    </a>
+    <div class="section-actions">
+      <a class="button-link"
+         href="{{ url_for('requirements.requirements_page', project_id=project.id) }}">
+        Requirements verwalten
+      </a>
+      <a class="button-link"
+         href="{{ url_for('test_cases.test_cases_page', project_id=project.id) }}">
+        Test Cases verwalten
+      </a>
+      <a class="button-link"
+        href="{{ url_for('test_suites.test_suites_page', project_id=project.id) }}">
+        Test Suites verwalten
+      </a>
+    </div>
   </div>
 
   <section class="panel">
     <h2>Projektinformationen</h2>
     <p><strong>Projekt-ID:</strong> {{ project.id }}</p>
-    <p><strong>Projektvertrag:</strong>
-      {{ "Vorhanden" if project.has_contract else "Fehlt" }}
+    <p><strong>Beschreibung:</strong>
+      {{ project.description or "Keine Beschreibung vorhanden." }}
     </p>
-    <p><strong>Requirements-Datei:</strong>
-      {{ project.requirements or "Nicht angegeben" }}
-    </p>
-    <p><strong>Gefundene Testdateien:</strong> {{ project.tests|length }}</p>
+  </section>
+
+  <section class="panel" id="hardware-configuration"
+           data-project-id="{{ project.id }}">
+    <h2>Hardware-Konfiguration</h2>
+
+    <p>Analysiere die Requirements und ermittle benötigte Tester-Ressourcen,
+       Pico-Pinbelegungen und physische Verbindungen.</p>
+
+    <button type="button" id="start-hardware-analysis">
+      Hardware-Konfiguration starten
+    </button>
+
+    <div id="hardware-analysis-status" role="status" aria-live="polite"></div>
+
+    <div id="hardware-analysis-results"></div>
   </section>
 
   <section class="panel">

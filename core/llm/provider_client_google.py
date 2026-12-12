@@ -3,7 +3,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from llm.provider_client import BaseLLMClient, LLMProviderError
+from .provider_client import BaseLLMClient, LLMProviderError
 
 
 GEMINI_API_URL = (

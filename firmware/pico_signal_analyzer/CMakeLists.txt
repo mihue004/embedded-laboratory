@@ -6,6 +6,7 @@ project(pico_signal_analyzer C CXX ASM)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
+set(PICO_FLASH_SIZE_BYTES 4128768)
 
 pico_sdk_init()
 

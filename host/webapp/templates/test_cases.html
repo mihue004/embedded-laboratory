@@ -1,0 +1,275 @@
+
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<title>Test Case Management – Embedded Lab</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/test_cases.css') }}">
+<script src="{{ url_for('static', filename='js/test_cases.js') }}" defer></script>
+<script
+  src="{{ url_for('static', filename='js/test_case_generation.js') }}"
+  defer
+></script>
+</head>
+<body data-project-id="{{ project_id }}">
+<header class="main-header">
+  <div>
+    <h1>Test Case Management</h1>
+    <p>Projekt: {{ project_id }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('index') }}"
+       class="settings-link"
+       aria-label="Projektübersicht"
+       title="Projektübersicht">
+      <span aria-hidden="true">⌂</span>
+    </a>
+    <a href="{{ url_for('project_detail', project_id=project_id) }}"
+       class="settings-link"
+       aria-label="Zur Projektansicht"
+       title="Zur Projektansicht">
+      <span aria-hidden="true">←</span>
+    </a>
+    <a href="{{ url_for('settings.settings_page') }}"
+       class="settings-link"
+       aria-label="Settings"
+       title="Settings">
+      <span aria-hidden="true">⚙</span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="requirement-coverage">
+    <div class="section-header">
+        <h2>Requirements-Abdeckung</h2>
+        <button
+        id="toggle-requirements"
+        type="button"
+        class="secondary"
+        >
+        Requirements ausblenden
+        </button>
+    </div>
+
+    <div id="requirement-summary" class="requirement-summary">
+        Requirements werden geladen …
+    </div>
+
+    <div id="requirement-list-container">
+      <div class="requirement-list-header">
+        <h3>Aktive Requirements</h3>
+        <div>
+          <button
+            id="generate-test-cases-with-ai"
+            type="button"
+            disabled
+          >
+            Test Cases mit KI generieren
+          </button>
+          <button
+            id="create-from-selected-requirements"
+            type="button"
+            disabled
+            class="secondary"
+          >
+            Manuell erstellen
+          </button>
+        </div>
+      </div>
+
+        <input
+        id="requirement-search"
+        type="search"
+        placeholder="Requirements durchsuchen …"
+        aria-label="Requirements durchsuchen"
+        >
+
+        <div id="requirement-list"></div>
+
+        <h3>Inaktive Requirements</h3>
+        <div id="inactive-requirement-list"></div>
+    </div>
+    </section>
+
+  <section class="panel" id="ai-test-case-suggestions" hidden>
+    <div class="section-header">
+      <h2>KI-generierte Test-Case-Vorschläge</h2>
+      <button
+        id="close-ai-suggestions"
+        type="button"
+        class="secondary"
+      >
+        Schließen
+      </button>
+    </div>
+
+    <p id="ai-generation-status" role="status" aria-live="polite"></p>
+    <div id="ai-suggestion-list"></div>
+  </section>
+
+  <section class="panel" id="requirement-details" hidden>
+    <div class="section-header">
+      <h2>Requirement-Details</h2>
+      <button
+        id="close-requirement-details"
+        type="button"
+        class="secondary"
+      >
+        Schließen
+      </button>
+    </div>
+    <div id="requirement-detail-content"></div>
+  </section>
+  <section class="panel">
+    <div class="section-header">
+      <h2>Test Cases</h2>
+      <button id="create-test-case" type="button">
+        Test Case erstellen
+      </button>
+    </div>
+
+    <div id="status-message" role="status" aria-live="polite"></div>
+
+    <div class="test-case-filters">
+      <input
+        id="test-case-search"
+        type="search"
+        placeholder="Test Cases durchsuchen …"
+        aria-label="Test Cases durchsuchen"
+      >
+
+      <select id="filter-execution-type" aria-label="Ausführungstyp">
+        <option value="">Alle Ausführungstypen</option>
+        <option value="software">Software</option>
+        <option value="hardware">Hardware</option>
+        <option value="manual">Manuell</option>
+      </select>
+
+      <select id="filter-status" aria-label="Aktivitätsstatus">
+        <option value="all">Alle Status</option>
+        <option value="active">Aktiv</option>
+        <option value="inactive">Inaktiv</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Titel</th>
+            <th>Typ</th>
+            <th>Version</th>
+            <th>Status</th>
+            <th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody id="test-case-list">
+          <tr>
+            <td colspan="6">Test Cases werden geladen …</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="test-case-editor" hidden>
+    <h2 id="editor-title">Test Case erstellen</h2>
+
+    <form id="test-case-form">
+        <input id="test-case-id" type="hidden">
+
+        <label for="test-case-title">Titel</label>
+        <input id="test-case-title" type="text" required maxlength="200">
+
+        <label for="test-case-description">Beschreibung</label>
+        <textarea id="test-case-description"></textarea>
+
+        <label for="test-case-objective">Testziel</label>
+        <textarea id="test-case-objective"></textarea>
+
+        <label for="test-case-preconditions">Vorbedingungen</label>
+        <textarea id="test-case-preconditions"></textarea>
+
+        <label for="test-case-expected-result">Erwartetes Gesamtergebnis</label>
+        <textarea id="test-case-expected-result"></textarea>
+
+        <label for="test-case-execution-type">Ausführungstyp</label>
+        <select id="test-case-execution-type" required>
+            <option value="software">Software</option>
+            <option value="hardware">Hardware</option>
+            <option value="manual">Manuell</option>
+        </select>
+
+        <div class="requirement-selection">
+        <div class="section-header">
+            <h3>Zugeordnete Requirements</h3>
+            <button
+            id="open-requirement-picker"
+            type="button"
+            class="secondary"
+            >
+            Requirement hinzufügen
+            </button>
+        </div>
+
+        <div id="assigned-requirements">
+            Keine Requirements zugeordnet.
+        </div>
+
+        <div id="requirement-picker" hidden>
+            <div class="section-header">
+            <h4>Requirements auswählen</h4>
+            <button
+                id="close-requirement-picker"
+                type="button"
+                class="secondary"
+            >
+                Schließen
+            </button>
+            </div>
+
+            <input
+            id="editor-requirement-search"
+            type="search"
+            placeholder="Requirements suchen …"
+            aria-label="Requirements für Zuordnung suchen"
+            >
+
+            <div id="editor-requirement-options"></div>
+        </div>
+        </div>
+
+        <div class="section-header">
+            <h3>Testschritte</h3>
+            <button id="add-test-step" type="button" class="secondary">
+            Schritt hinzufügen
+            </button>
+        </div>
+
+        <div id="test-steps"></div>
+
+        <div class="actions">
+            <button type="submit">Speichern</button>
+            <button id="cancel-test-case" type="button" class="secondary">
+            Abbrechen
+            </button>
+        </div>
+    </form>
+  </section>
+
+  <section class="panel" id="test-case-details" hidden>
+    <h2>Test-Case-Details</h2>
+    <div id="test-case-detail-content"></div>
+  </section>
+
+  <section class="panel" id="test-case-history" hidden>
+    <h2>Versionshistorie</h2>
+    <div id="test-case-history-content"></div>
+  </section>
+</main>
+</body>
+</html>
